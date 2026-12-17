@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Password Generator</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#111827;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e5e7eb;padding:16px}
+  .card{width:100%;max-width:460px;background:#1f2937;border-radius:20px;padding:26px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+  h1{margin:0 0 18px;font-size:22px;color:#f9fafb}
+  .out{display:flex;gap:8px;margin-bottom:18px}
+  .out input{flex:1;padding:13px 14px;border:0;border-radius:12px;background:#111827;color:#a7f3d0;font-family:ui-monospace,Consolas,monospace;font-size:15px;outline:none}
+  .copy{border:0;border-radius:12px;padding:0 16px;background:#10b981;color:#052e16;font-weight:700;cursor:pointer}
+  .copy:hover{background:#34d399}
+  .line{display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px;font-size:14px}
+  input[type=range]{width:100%;accent-color:#10b981}
+  .checks{display:grid;gap:10px;margin:14px 0 18px;font-size:14px}
+  .checks label{display:flex;align-items:center;gap:8px;cursor:pointer}
+  input[type=checkbox]{width:17px;height:17px;accent-color:#10b981}
+  .gen{width:100%;padding:14px;border:0;border-radius:12px;background:#6366f1;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+  .gen:hover{background:#4f46e5}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#10b981;color:#052e16;padding:10px 18px;border-radius:999px;font-weight:600;font-size:14px;transition:.25s;opacity:0}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Password Generator</h1>
+  <div class="out">
+    <input id="pw" readonly>
+    <button class="copy" id="copy">Copy</button>
+  </div>
+  <div class="line"><span>Length</span><b id="lenLabel">16</b></div>
+  <input id="len" type="range" min="6" max="32" value="16">
+  <div class="checks">
+    <label><input type="checkbox" id="upper" checked> Uppercase (A-Z)</label>
+    <label><input type="checkbox" id="lower" checked> Lowercase (a-z)</label>
+    <label><input type="checkbox" id="digits" checked> Numbers (0-9)</label>
+    <label><input type="checkbox" id="symbols" checked> Symbols (!@#$...)</label>
+  </div>
+  <button class="gen" id="gen">Generate</button>
+</div>
+<div class="toast" id="toast">Copied!</div>
+<script>
+var sets = {
+  upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  lower: 'abcdefghijklmnopqrstuvwxyz',
+  digits: '0123456789',
+  symbols: '!@#$%^&*()-_=+[]{};:,.?'
+};
+var len = document.getElementById('len');
+var lenLabel = document.getElementById('lenLabel');
+var toastTimer = null;
+function generate(){
+  var pool = '';
+  ['upper', 'lower', 'digits', 'symbols'].forEach(function(k){
+    if(document.getElementById(k).checked) pool += sets[k];
+  });
+  if(!pool){ document.getElementById('pw').value = 'Select at least one option'; return; }
+  var n = parseInt(len.value, 10);
+  var out = '';
+  var arr = new Uint32Array(n);
+  crypto.getRandomValues(arr);
+  for(var i = 0; i < n; i++) out += pool[arr[i] % pool.length];
+  document.getElementById('pw').value = out;
+}
+len.oninput = function(){ lenLabel.textContent = len.value; generate(); };
+['upper', 'lower', 'digits', 'symbols'].forEach(function(k){ document.getElementById(k).onchange = generate; });
+document.getElementById('gen').onclick = generate;
+document.getElementById('copy').onclick = function(){
+  var pw = document.getElementById('pw').value;
+  if(!pw || pw.indexOf('Select') === 0) return;
+  navigator.clipboard.writeText(pw).then(function(){
+    var t = document.getElementById('toast');
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 1500);
+  });
+};
+generate();
+</script>
+</body>
+</html>
